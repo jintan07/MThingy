@@ -1,0 +1,2 @@
+http00.json: Happy Path (42 total) - CREATE, UPDATE, PAUSE, GET, Idempotency, Weight Ranking (TC-RANK-01 to TC-RANK-05)
+http01.json: Error Path (26 total) - Validation 400, Not Found 404, Conflict 409, Service Unavailable 503, Weight Ranking edge cases (TC-RANK-06, TC-RANK-07)

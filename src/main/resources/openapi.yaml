@@ -1,0 +1,356 @@
+openapi: "3.0.3"
+info:
+  title: Products API
+  version: "1.0.0"
+  description: REST API for product management with rate limiting and idempotency support.
+
+servers:
+  - url: /api/v1
+
+paths:
+
+  /products:
+    get:
+      summary: List products (paginated, filterable via RSQL)
+      parameters:
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+          description: RSQL filter expression (e.g. name==foo;stock>0)
+        - name: page
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "id,asc"
+      responses:
+        "200":
+          description: Page of products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponsePageResultProductResponse"
+        "400":
+          description: Invalid RSQL filter or page size exceeds 100
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+    post:
+      summary: Create a product (async — returns a ProductRequest)
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductRequest"
+      responses:
+        "202":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductRequestResponse"
+        "400":
+          description: Bean Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+        "409":
+          description: SKU already active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+        "422":
+          description: Idempotency-Key conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+  /products/{sku}:
+    get:
+      summary: Get product by SKU
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Product found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductResponse"
+        "404":
+          description: SKU not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+    put:
+      summary: Update a product (async — PUT accepts partial fields)
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateProductRequest"
+      responses:
+        "202":
+          description: Request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductRequestResponse"
+        "404":
+          description: SKU not found or inactive
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+        "422":
+          description: Idempotency-Key conflict
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+  /products/{sku}/pause:
+    patch:
+      summary: Pause a product
+      parameters:
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "202":
+          description: Pause request accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductRequestResponse"
+        "404":
+          description: SKU not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+  /requests/{requestId}:
+    get:
+      summary: Get product request by ID
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: Request found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductRequestResponse"
+        "404":
+          description: Request not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiResponseError"
+
+components:
+  schemas:
+
+    CreateProductRequest:
+      type: object
+      required: [sku, name, price, stock, userId]
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        stock:
+          type: integer
+          minimum: 0
+        userId:
+          type: string
+
+    UpdateProductRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          minimum: 0
+        stock:
+          type: integer
+          minimum: 0
+
+    ProductResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sku:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+        stock:
+          type: integer
+        userId:
+          type: string
+        status:
+          type: string
+          enum: [ACTIVE, INACTIVE, PAUSED]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ProductRequestResponse:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        operationType:
+          type: string
+          enum: [CREATE, UPDATE, PAUSE]
+        status:
+          type: string
+          enum: [PENDING, COMPLETED, FAILED]
+        resultPayload:
+          type: string
+        errorMessage:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ApiResponseProductResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ProductResponse"
+        message:
+          type: string
+
+    PageResultProductResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductResponse"
+        page:
+          type: integer
+        size:
+          type: integer
+        totalElements:
+          type: integer
+        totalPages:
+          type: integer
+
+    ApiResponsePageProductResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/PageResultProductResponse"
+        message:
+          type: string
+
+    ApiResponsePageResultProductResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/PageResultProductResponse"
+        message:
+          type: string
+
+    ApiResponseProductRequestResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+        data:
+          $ref: "#/components/schemas/ProductRequestResponse"
+        message:
+          type: string
+
+    ApiResponseError:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        data:
+          nullable: true
+        message:
+          type: string

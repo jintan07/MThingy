@@ -1,0 +1,352 @@
+{
+  "info": {
+    "name": "Challenge Meli — Happy Path Cases",
+    "description": "Collection of happy path test cases for the Products API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "apiKey",
+    "apiKey": [
+      {
+        "key": "value",
+        "value": "test-api-key",
+        "type": "string"
+      },
+      {
+        "key": "key",
+        "value": "X-Api-Key",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Create Product A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('idempotencyKey1', 'create-' + new Date().getTime());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey1}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-HAPPY-001\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Premium Product A\",\n  \"description\": \"High-quality product for demonstration\",\n  \"price\": 299.99,\n  \"stock\": 50\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"]
+        }
+      }
+    },
+    {
+      "name": "2. Create Product B",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('idempotencyKey2', 'create-' + new Date().getTime() + '-b');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey2}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-HAPPY-002\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Standard Product B\",\n  \"description\": \"Mid-range product\",\n  \"price\": 149.99,\n  \"stock\": 100\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"]
+        }
+      }
+    },
+    {
+      "name": "3. Create Product C",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('idempotencyKey3', 'create-' + new Date().getTime() + '-c');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey3}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-HAPPY-003\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Budget Product C\",\n  \"description\": \"Affordable option\",\n  \"price\": 49.99,\n  \"stock\": 200\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"]
+        }
+      }
+    },
+    {
+      "name": "4. Get All Products (with Weight Ranking)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products?page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "5. Get Product by SKU (increments weight)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/PROD-HAPPY-001",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products", "PROD-HAPPY-001"]
+        }
+      }
+    },
+    {
+      "name": "6. Get Product by SKU Again (weight increments further)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/PROD-HAPPY-001",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products", "PROD-HAPPY-001"]
+        }
+      }
+    },
+    {
+      "name": "7. Get Products with Filter (RSQL)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products?filter=price>100&page=0&size=10",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"],
+          "query": [
+            {
+              "key": "filter",
+              "value": "price>100"
+            },
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "10"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "8. Update Product A",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.environment.set('idempotencyKeyUpdate', 'update-' + new Date().getTime());"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKeyUpdate}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-HAPPY-001\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Premium Product A - Updated\",\n  \"description\": \"Updated high-quality product\",\n  \"price\": 329.99,\n  \"stock\": 45\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/PROD-HAPPY-001",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products", "PROD-HAPPY-001"]
+        }
+      }
+    },
+    {
+      "name": "9. Pause Product B",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/PROD-HAPPY-002/pause",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products", "PROD-HAPPY-002", "pause"]
+        }
+      }
+    },
+    {
+      "name": "10. Get Paused Product (check status)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products/PROD-HAPPY-002",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products", "PROD-HAPPY-002"]
+        }
+      }
+    },
+    {
+      "name": "11. Get All Products Sorted by Weight DESC",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products?page=0&size=20&sort=weight:desc",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"],
+          "query": [
+            {
+              "key": "page",
+              "value": "0"
+            },
+            {
+              "key": "size",
+              "value": "20"
+            },
+            {
+              "key": "sort",
+              "value": "weight:desc"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "12. Test Idempotency (retry same create)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "idempotency-test-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-IDEMPOTENT\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Idempotency Test Product\",\n  \"description\": \"Testing idempotent behavior\",\n  \"price\": 199.99,\n  \"stock\": 75\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"]
+        }
+      }
+    },
+    {
+      "name": "13. Retry Same Create (should return cached)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "idempotency-test-001"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"sku\": \"PROD-IDEMPOTENT\",\n  \"userId\": \"user-demo\",\n  \"name\": \"Idempotency Test Product\",\n  \"description\": \"Testing idempotent behavior\",\n  \"price\": 199.99,\n  \"stock\": 75\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/products",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "products"]
+        }
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    }
+  ]
+}
